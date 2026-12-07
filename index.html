@@ -7,9 +7,9 @@
 <title>交換禮物抽獎台</title>
 <style>
 /* 單欄：名單設定 → 抽獎舞台 → 紀錄 */
-:root{--bg:#eef3f1;--card:#fff;--fg:#15302a;--muted:#56706a;--line:#cbdad5;--accent:#0d6b57;--on:#fff;--gold:#8a5a00;--goldbg:#ffe9ad}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;color-scheme:dark}
+:root{--bg:#eef3f1;--card:#fff;--fg:#15302a;--muted:#56706a;--line:#cbdad5;--accent:#0d6b57;--on:#fff;--gold:#8a5a00;--goldbg:#ffe9ad;--danger:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;--danger:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;--danger:#ff8a80;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
 main{max-width:760px;margin:auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
 h1,h2{margin:0;line-height:1.3}h1{font-size:28px}h2{font-size:18px}p{margin:0}
@@ -29,6 +29,15 @@ button.alt{background:transparent;color:var(--accent)}button:disabled{opacity:.4
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 #err{color:var(--gold);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;background:var(--bg);cursor:pointer}
+.chip input{margin:0}
+td.act{width:1%}.x{padding:2px 10px;font-size:14px;background:transparent;color:var(--danger);border-color:var(--danger)}
+.confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;white-space:normal;position:sticky;left:0;width:min(560px,calc(100vw - 80px))}
+.confirm input{flex:1 1 140px;min-width:0}
+.danger{background:var(--danger);border-color:var(--danger);color:var(--bg)}
+details{font-size:14px}summary{cursor:pointer;font-weight:600}
+#rule{color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
@@ -38,12 +47,19 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-
 <h2>貼上參加名單</h2>
 <p class="muted">一行一人，格式為「號碼 姓名」，可直接從試算表複製兩欄貼上。只貼姓名時會依序編號。開始前請先刪掉沒帶禮物的人。</p>
 <textarea id="list" aria-label="參加名單" placeholder="1 王小明&#10;2 陳小華&#10;3 林大同"></textarea>
+<div id="elig" hidden>
+<h2>放棄加碼的人</h2>
+<p class="muted">勾選的人仍然可以抽一般禮物，只是不會中福委會加碼。也可以在名單的姓名後面加 * 直接標記。</p>
+<div class="chips" id="chips"></div>
+<p class="muted" id="eligsum"></p>
+</div>
 <div class="row"><label for="bonus">福委會加碼份數</label><input id="bonus" type="number" min="0" value="5"></div>
 <p id="err" role="alert"></p>
 <div class="row"><button id="start">開始抽獎</button><button class="alt" id="demo">填入範例名單試玩</button></div>
 </section>
 <section id="stage" hidden>
 <p class="muted" id="progress"></p>
+<p id="rule" hidden></p>
 <div class="row" id="pickrow"><label for="pick">現在抽獎的人</label><select id="pick"></select></div>
 <div id="who"></div>
 <div id="num" aria-live="polite">?</div>
@@ -52,49 +68,96 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-
 </section>
 <section id="log" hidden>
 <h2>抽獎紀錄</h2>
-<div class="scroll"><table><thead><tr><th>抽獎人</th><th>抽到誰的禮物</th><th>加碼</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>抽獎人</th><th>抽到誰的禮物</th><th>加碼</th><th><span class="muted">刪除</span></th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="row"><button class="alt" id="copy">複製紀錄</button><button class="alt" id="reset">清除並重新開始</button></div>
+<details id="dellog" hidden><summary id="delsum"></summary><div class="scroll"><table><thead><tr><th>時間</th><th>抽獎人</th><th>被刪除的結果</th><th>原因</th></tr></thead><tbody id="delrows"></tbody></table></div></details>
 <p class="muted" id="note">紀錄存在這台電腦的瀏覽器，抽完請複製到試算表備份，感恩小卡會用到。</p>
 </section>
 <section>
 <h2>抽獎規則</h2>
-<p class="muted">每人抽到一份其他參加者的禮物，不會抽到自己的，每份只送出一次。抽中加碼號的人先得到福委會禮物，再抽一份一般禮物。每人最多中一次加碼，中獎機率與上台順序無關。</p>
+<p class="muted">每人抽到一份其他參加者的禮物，不會抽到自己的，每份只送出一次。抽中加碼號的人先得到福委會禮物，再抽一份一般禮物。每人最多中一次加碼，中獎機率與上台順序無關。放棄加碼的人不會中加碼，其餘人的機率相同。刪除某人的結果後，他重抽時禮物和加碼都會重新隨機，禮物只會從還沒被抽走的中選，已抽完的人不受影響。</p>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id), KEY='giftdraw-v1';
-let S=null, busy=false, pending=false;
+let S=null, busy=false, pending=false, confirmIdx=null;
+const ex=new Set(), seenStar=new Set();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function rand(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
 function shuffle(x){const a=[...x];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function parse(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^(\d+)(?:[\s,，、.\t]+)(.+)$/);return m?{no:+m[1],name:m[2].trim()}:{no:i+1,name:l}})}
-/* 開始時一次決定結果：無人抽到自己，加碼得主隨機 */
-function plan(people,b){const idx=people.map((_,i)=>i);let g;do g=shuffle(idx);while(g.some((v,i)=>v===i));
- const win=shuffle(idx).slice(0,b),bonus={};win.forEach((p,k)=>bonus[p]=k+1);return{people,gift:g,bonus,done:[]}}
+function parse(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{
+ const m=l.match(/^(\d+)(?:[\s,，、.\t]+)(.+)$/);let no=i+1,name=l;if(m){no=+m[1];name=m[2].trim()}
+ const star=/[*＊]$/.test(name);if(star)name=name.replace(/\s*[*＊]+$/,'');return{no,name,star}})}
+/* 開始時一次決定結果：無人抽到自己；加碼得主只從沒有放棄加碼的人中隨機選出 */
+function plan(people,b,exempt){const idx=people.map((_,i)=>i);let g;do g=shuffle(idx);while(g.some((v,i)=>v===i));
+ const pool=idx.filter(i=>!(exempt||[]).includes(i)),win=shuffle(pool).slice(0,b),bonus={};win.forEach((p,k)=>bonus[p]=k+1);
+ return{people,gift:g,bonus,exempt:exempt||[],done:[],dels:[]}}
+/* 刪除某人結果後，只重新洗還沒抽的人與還沒被抽走的禮物；盡量不給同一份，仍不會有人抽到自己 */
+function replan(i){const old=S.gift[i],all=S.people.map((_,k)=>k);
+ const taken=new Set(S.done.map(j=>S.gift[j])),U=all.filter(k=>!S.done.includes(k)),G=all.filter(k=>!taken.has(k)),pos=U.indexOf(i);
+ for(const strict of [true,false]){for(let t=0;t<3000;t++){const g=shuffle(G);
+  if(U.every((u,k)=>g[k]!==u)&&(!strict||g[pos]!==old)){U.forEach((u,k)=>S.gift[u]=g[k]);return !strict}}}
+ return true}
 const label=p=>p.no+' 號 '+p.name;
-$('demo').onclick=()=>{$('list').value=['小安','小布','小琪','小丁','小恩','小芳','小瓜','小禾','小怡','小佳','小凱','小樂'].map((n,i)=>(i+1)+' '+n+'（範例）').join('\n')};
+const pad=n=>String(n).padStart(2,'0');
+function renderEx(){const p=parse($('list').value);
+ p.forEach(x=>{if(x.star&&!seenStar.has(x.no)){seenStar.add(x.no);ex.add(x.no)}});
+ const nos=new Set(p.map(x=>x.no));[...ex].forEach(n=>{if(!nos.has(n))ex.delete(n)});
+ $('elig').hidden=p.length<2;
+ $('chips').replaceChildren(...p.map(x=>{const l=document.createElement('label');l.className='chip';
+  const c=document.createElement('input');c.type='checkbox';c.checked=ex.has(x.no);
+  c.onchange=()=>{c.checked?ex.add(x.no):ex.delete(x.no);sum(p.length)};
+  l.append(c,document.createTextNode(label(x)));return l}));sum(p.length)}
+function sum(n){$('eligsum').textContent=`共 ${n} 人，其中 ${ex.size} 人放棄加碼，${n-ex.size} 人可參加加碼。`}
+$('list').addEventListener('input',renderEx);
+$('demo').onclick=()=>{$('list').value=['小安（主管）*','小布','小琪','小丁','小恩','小芳','小瓜','小禾','小怡','小佳','小凱','小樂'].map((n,i)=>(i+1)+' '+n.replace(/^(.*?)(（主管）)?(\*)?$/,(m,a,b,c)=>a+'（範例）'+(b||'')+(c||''))).join('\n');renderEx()};
 $('start').onclick=()=>{const p=parse($('list').value),b=+$('bonus').value,e=$('err');
  if(p.length<2)return e.textContent='至少需要 2 位參加者。';
  if(new Set(p.map(x=>x.no)).size<p.length)return e.textContent='有重複的號碼，請修正名單。';
- if(!Number.isInteger(b)||b<0||b>p.length)return e.textContent='加碼份數需介於 0 到參加人數之間。';
- e.textContent='';S=plan(p,b);save();render()};
+ const exempt=p.map((x,i)=>ex.has(x.no)?i:-1).filter(i=>i>=0),can=p.length-exempt.length;
+ if(!Number.isInteger(b)||b<0)return e.textContent='加碼份數需為 0 以上的整數。';
+ if(b>can)return e.textContent=`可參加加碼的只有 ${can} 人，少於加碼份數 ${b}。請減少份數或取消部分人的放棄勾選。`;
+ e.textContent='';S=plan(p.map(({no,name})=>({no,name})),b,exempt);save();render()};
 function render(){
  $('setup').hidden=!!S;$('stage').hidden=$('log').hidden=!S;if(!S)return;
  const left=S.people.map((_,i)=>i).filter(i=>!S.done.includes(i));
  const bl=left.filter(i=>S.bonus[i]).length;
  $('progress').textContent=`已完成 ${S.done.length} / ${S.people.length} 人，加碼還有 ${bl} 份`;
+ $('rule').hidden=!S.exempt.length;$('rule').textContent=`加碼獎由員工參加，${S.exempt.length} 位主管自願不參與。`;
  const sel=$('pick'),old=sel.value;sel.replaceChildren(...left.map(i=>new Option(label(S.people[i]),i)));
  if(left.includes(+old)&&old!=='')sel.value=old;
  $('go').disabled=!left.length;
  if(!left.length){$('pickrow').hidden=true;$('who').textContent='全部抽完了';$('go').textContent='抽獎結束'}
  else{$('pickrow').hidden=false;$('go').textContent='抽！'}
  $('rows').replaceChildren(...S.done.map(i=>{const tr=document.createElement('tr');
-  [label(S.people[i]),label(S.people[S.gift[i]]),S.bonus[i]?'加碼 '+S.bonus[i]:''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});return tr}))}
+  [label(S.people[i]),label(S.people[S.gift[i]]),S.bonus[i]?'加碼 '+S.bonus[i]:''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+  const ta=document.createElement('td');ta.className='act';const b=document.createElement('button');b.className='x';b.textContent='✕';
+  b.setAttribute('aria-label','刪除 '+label(S.people[i])+' 的結果');b.onclick=()=>{if(busy||pending)return;confirmIdx=i;render()};ta.append(b);tr.append(ta);
+  if(confirmIdx!==i)return tr;
+  const c=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;
+  const box=document.createElement('div');box.className='confirm';
+  const q=document.createElement('span');q.textContent=`確定刪除 ${label(S.people[i])} 的結果？刪除後他可以重新抽，加碼也一起重抽。`;
+  const why=document.createElement('input');why.placeholder='原因（選填）';why.setAttribute('aria-label','刪除原因');
+  const ok=document.createElement('button');ok.className='danger';ok.textContent='確定刪除';ok.onclick=()=>del(i,why.value.trim());
+  const no=document.createElement('button');no.className='alt';no.textContent='取消';no.onclick=()=>{confirmIdx=null;render()};
+  box.append(q,why,ok,no);td.append(box);c.append(td);const f=document.createDocumentFragment();f.append(tr,c);return f}));
+ $('dellog').hidden=!S.dels.length;$('delsum').textContent=`刪除紀錄（${S.dels.length} 筆）`;
+ $('delrows').replaceChildren(...S.dels.map(d=>{const tr=document.createElement('tr'),t=new Date(d.t);
+  [`${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`,d.who,d.had+(d.bonus?'，加碼 '+d.bonus:''),d.reason||''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});return tr}))}
+function del(i,reason){if(busy||pending)return;const p=S.people[i],had=label(S.people[S.gift[i]]);
+ S.done=S.done.filter(x=>x!==i);const same=replan(i);
+ /* 加碼一起重抽：還沒抽的人手上的加碼號碼全部收回，在還沒抽且沒放棄的人之間重新隨機分配 */
+ const U=S.people.map((_,k)=>k).filter(k=>!S.done.includes(k)),nums=U.map(k=>S.bonus[k]).filter(Boolean);
+ U.forEach(k=>delete S.bonus[k]);const pool=shuffle(U.filter(k=>!S.exempt.includes(k)));nums.forEach((n,j)=>S.bonus[pool[j]]=n);
+ S.dels.push({who:label(p),had,bonus:S.bonus[i]||0,reason,t:Date.now()});confirmIdx=null;save();render();
+ $('pick').value=i;$('who').textContent=label(p);$('num').textContent='?';$('num').className='';
+ $('msg').textContent=`已刪除 ${label(p)} 的結果，請他重新抽（含加碼）。`+(same?'剩下的禮物不多，重抽可能得到同一份。':'')}
 function roll(final,isBonus){return new Promise(res=>{const el=$('num');el.className='';
  const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1600,t=Date.now();
  (function tick(){if(Date.now()-t>=ms){el.textContent=final;el.className=isBonus?'bonus':'';return res()}
   el.textContent=S.people[rand(S.people.length)].no;setTimeout(tick,80)})()})}
-$('go').onclick=async()=>{if(busy)return;busy=true;$('go').disabled=$('pick').disabled=true;
+$('go').onclick=async()=>{if(busy)return;busy=true;confirmIdx=null;$('go').disabled=$('pick').disabled=true;
+ document.querySelectorAll('#rows button').forEach(b=>b.disabled=true);
  const i=+$('pick').value,b=S.bonus[i];$('who').textContent=label(S.people[i]);
  if(b&&!pending){$('msg').textContent='';await roll('加'+b,true);
   $('msg').textContent=`中加碼了！獲得福委會加碼禮物 ${b} 號，請再抽一次`;pending=true;$('go').textContent='再抽一次';$('go').disabled=false}
@@ -104,12 +167,12 @@ $('go').onclick=async()=>{if(busy)return;busy=true;$('go').disabled=$('pick').di
  busy=false};
 $('copy').onclick=async()=>{const t=['抽獎人\t抽到誰的禮物\t加碼',...S.done.map(i=>[label(S.people[i]),label(S.people[S.gift[i]]),S.bonus[i]?'加碼'+S.bonus[i]:''].join('\t'))].join('\n');
  try{await navigator.clipboard.writeText(t);$('note').textContent='已複製，可貼到試算表。'}catch(e){const r=document.createRange();r.selectNodeContents($('rows'));getSelection().removeAllRanges();getSelection().addRange(r);$('note').textContent='無法自動複製，已選取紀錄，請按 Ctrl+C。'}};
-let armed=false;
-$('reset').onclick=()=>{if(busy)return;if(!armed){armed=true;$('reset').textContent='再按一次確認清除';setTimeout(()=>{armed=false;$('reset').textContent='清除並重新開始'},4000);return}
- armed=false;$('reset').textContent='清除並重新開始';S=null;pending=false;try{localStorage.removeItem(KEY)}catch(e){}
+let armed=false,armT=0;
+$('reset').onclick=()=>{if(busy)return;if(!armed){armed=true;$('reset').textContent='再按一次確認清除';clearTimeout(armT);armT=setTimeout(()=>{armed=false;$('reset').textContent='清除並重新開始'},4000);return}
+ clearTimeout(armT);armed=false;$('reset').textContent='清除並重新開始';S=null;pending=false;confirmIdx=null;try{localStorage.removeItem(KEY)}catch(e){}
  $('num').textContent='?';$('num').className='';$('who').textContent=$('msg').textContent='';$('pick').disabled=false;render()};
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-render();
+try{S=JSON.parse(localStorage.getItem(KEY));if(S){S.exempt=S.exempt||[];S.dels=S.dels||[]}}catch(e){S=null}
+renderEx();render();
 </script>
 </body>
 </html>
