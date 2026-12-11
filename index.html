@@ -7,9 +7,9 @@
 <title>交換禮物抽獎台</title>
 <style>
 /* 單欄：名單設定 → 抽獎舞台 → 紀錄 */
-:root{--bg:#eef3f1;--card:#fff;--fg:#15302a;--muted:#56706a;--line:#cbdad5;--accent:#0d6b57;--on:#fff;--gold:#8a5a00;--goldbg:#ffe9ad;--danger:#b3261e}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;--danger:#ff8a80;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;--danger:#ff8a80;color-scheme:dark}
+:root{--bg:#eef3f1;--card:#fff;--fg:#15302a;--muted:#56706a;--line:#cbdad5;--accent:#0d6b57;--on:#fff;--gold:#8a5a00;--goldbg:#ffe9ad;--danger:#b3261e;--tint:#d8ebe0;--snow:#8fb4c9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;--danger:#ff8a80;--tint:#14382b;--snow:#ffffff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1b18;--card:#172823;--fg:#e6f1ed;--muted:#9bb5ad;--line:#2c453e;--accent:#58c9ac;--on:#08201a;--gold:#ffd36b;--goldbg:#46360d;--danger:#ff8a80;--tint:#14382b;--snow:#ffffff;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
 main{max-width:760px;margin:auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
 h1,h2{margin:0;line-height:1.3}h1{font-size:28px}h2{font-size:18px}p{margin:0}
@@ -38,11 +38,49 @@ td.act{width:1%}.x{padding:2px 10px;font-size:14px;background:transparent;color:
 .danger{background:var(--danger);border-color:var(--danger);color:var(--bg)}
 details{font-size:14px}summary{cursor:pointer;font-weight:600}
 #rule{color:var(--muted);font-size:14px}
+
+/* 聖誕裝飾：只放在背景，卡片維持不透明，投影時文字不受影響 */
+body{position:relative;background-image:linear-gradient(180deg,var(--tint),transparent 320px)}
+main{position:relative;z-index:1;padding-top:44px}
+.lights{position:absolute;top:0;left:0;right:0;height:36px;pointer-events:none;z-index:0;background-repeat:repeat-x;background-size:120px 36px}
+.lights.a{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%2236%22%3E%3Cpath d=%22M0 3Q15 14 30 3T60 3T90 3T120 3%22 fill=%22none%22 stroke=%22%236b7280%22 stroke-width=%221.6%22/%3E%3Ccircle cx=%2215%22 cy=%2217%22 r=%225%22 fill=%22%23e53935%22/%3E%3Crect x=%2213%22 y=%228%22 width=%224%22 height=%225%22 fill=%22%236b7280%22/%3E%3Ccircle cx=%2275%22 cy=%2217%22 r=%225%22 fill=%22%2343a047%22/%3E%3Crect x=%2273%22 y=%228%22 width=%224%22 height=%225%22 fill=%22%236b7280%22/%3E%3C/svg%3E");animation:tw 1.8s ease-in-out infinite}
+.lights.b{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%2236%22%3E%3Cpath d=%22M0 3Q15 14 30 3T60 3T90 3T120 3%22 fill=%22none%22 stroke=%22%236b7280%22 stroke-width=%221.6%22/%3E%3Ccircle cx=%2245%22 cy=%2217%22 r=%225%22 fill=%22%23ffc107%22/%3E%3Crect x=%2243%22 y=%228%22 width=%224%22 height=%225%22 fill=%22%236b7280%22/%3E%3Ccircle cx=%22105%22 cy=%2217%22 r=%225%22 fill=%22%232196f3%22/%3E%3Crect x=%22103%22 y=%228%22 width=%224%22 height=%225%22 fill=%22%236b7280%22/%3E%3C/svg%3E");animation:tw 1.8s ease-in-out infinite reverse}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
+#xmas{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#snow{position:absolute;inset:0;width:100%;height:100%}
+.tree{position:absolute;bottom:0;width:min(14vw,200px);display:none}.tree svg{display:block;width:100%;height:auto}
+.tree.l{left:max(8px,env(safe-area-inset-left,0px))}
+.tree.r{right:max(8px,env(safe-area-inset-right,0px));transform:scaleX(-1)}
+@media (min-width:1100px){.tree{display:block}}
+.title{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.title h1{display:flex;align-items:center;gap:8px}
+.star{width:28px;height:28px;flex:none}
+@media (prefers-reduced-motion:reduce){.lights{animation:none}}
 </style>
 </head>
 <body>
+<div class="lights a" aria-hidden="true"></div><div class="lights b" aria-hidden="true"></div>
+<div id="xmas" aria-hidden="true"><canvas id="snow"></canvas><div class="tree l"><svg viewBox="0 0 200 290" aria-hidden="true">
+<ellipse cx="100" cy="286" rx="98" ry="7" fill="#fff" opacity=".9"/>
+<rect x="88" y="226" width="24" height="30" fill="#6b4226"/>
+<polygon points="100,22 152,102 48,102" fill="#1f7a4a"/><polygon points="100,66 170,162 30,162" fill="#18683f"/><polygon points="100,118 186,230 14,230" fill="#10553a"/>
+<polygon points="100,22 114,43 86,43" fill="#fff" opacity=".92"/><polygon points="100,66 118,92 82,92" fill="#fff" opacity=".85"/><polygon points="100,118 122,150 78,150" fill="#fff" opacity=".8"/>
+<polygon points="100,2 108,22 130,22 112,35 119,56 100,43 81,56 88,35 70,22 92,22" fill="#ffd54a"/>
+<circle cx="88" cy="78" r="5" fill="#e53935"/><circle cx="116" cy="92" r="5" fill="#ffc107"/><circle cx="72" cy="128" r="6" fill="#2196f3"/><circle cx="108" cy="140" r="6" fill="#e53935"/><circle cx="136" cy="172" r="6" fill="#ffc107"/><circle cx="62" cy="190" r="6" fill="#ffc107"/><circle cx="96" cy="196" r="6" fill="#2196f3"/><circle cx="128" cy="214" r="6" fill="#e53935"/><circle cx="48" cy="216" r="5" fill="#e53935"/>
+<rect x="14" y="254" width="46" height="32" fill="#c0392b"/><rect x="34" y="254" width="6" height="32" fill="#ffd54a"/><rect x="14" y="266" width="46" height="6" fill="#ffd54a"/>
+<rect x="146" y="264" width="38" height="22" fill="#2e6fb7"/><rect x="161" y="264" width="6" height="22" fill="#fff"/><rect x="146" y="272" width="38" height="5" fill="#fff"/>
+</svg></div><div class="tree r"><svg viewBox="0 0 200 290" aria-hidden="true">
+<ellipse cx="100" cy="286" rx="98" ry="7" fill="#fff" opacity=".9"/>
+<rect x="88" y="226" width="24" height="30" fill="#6b4226"/>
+<polygon points="100,22 152,102 48,102" fill="#1f7a4a"/><polygon points="100,66 170,162 30,162" fill="#18683f"/><polygon points="100,118 186,230 14,230" fill="#10553a"/>
+<polygon points="100,22 114,43 86,43" fill="#fff" opacity=".92"/><polygon points="100,66 118,92 82,92" fill="#fff" opacity=".85"/><polygon points="100,118 122,150 78,150" fill="#fff" opacity=".8"/>
+<polygon points="100,2 108,22 130,22 112,35 119,56 100,43 81,56 88,35 70,22 92,22" fill="#ffd54a"/>
+<circle cx="88" cy="78" r="5" fill="#e53935"/><circle cx="116" cy="92" r="5" fill="#ffc107"/><circle cx="72" cy="128" r="6" fill="#2196f3"/><circle cx="108" cy="140" r="6" fill="#e53935"/><circle cx="136" cy="172" r="6" fill="#ffc107"/><circle cx="62" cy="190" r="6" fill="#ffc107"/><circle cx="96" cy="196" r="6" fill="#2196f3"/><circle cx="128" cy="214" r="6" fill="#e53935"/><circle cx="48" cy="216" r="5" fill="#e53935"/>
+<rect x="14" y="254" width="46" height="32" fill="#c0392b"/><rect x="34" y="254" width="6" height="32" fill="#ffd54a"/><rect x="14" y="266" width="46" height="6" fill="#ffd54a"/>
+<rect x="146" y="264" width="38" height="22" fill="#2e6fb7"/><rect x="161" y="264" width="6" height="22" fill="#fff"/><rect x="146" y="272" width="38" height="5" fill="#fff"/>
+</svg></div></div>
 <main>
-<h1>交換禮物抽獎台</h1>
+<div class="title"><h1><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,1 15,9 23,9 17,14.5 19,23 12,18 5,23 7,14.5 1,9 9,9" fill="#ffc107"/></svg>交換禮物抽獎台</h1></div>
 <section id="setup">
 <h2>貼上參加名單</h2>
 <p class="muted">一行一人，格式為「號碼 姓名」，可直接從試算表複製兩欄貼上。只貼姓名時會依序編號。開始前請先刪掉沒帶禮物的人。</p>
@@ -173,6 +211,22 @@ $('reset').onclick=()=>{if(busy)return;if(!armed){armed=true;$('reset').textCont
  $('num').textContent='?';$('num').className='';$('who').textContent=$('msg').textContent='';$('pick').disabled=false;render()};
 try{S=JSON.parse(localStorage.getItem(KEY));if(S){S.exempt=S.exempt||[];S.dels=S.dels||[]}}catch(e){S=null}
 renderEx();render();
+
+/* 雪花背景：減少動態效果時只畫靜態雪花 */
+(function(){const cv=$('snow'),cx=cv.getContext('2d');
+ let W=0,H=0,fl=[],raf=0,col='#fff',n=0;
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+  const c=Math.min(90,Math.round(W*H/16000));fl=Array.from({length:c},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.2,v:.3+Math.random()*.9,p:Math.random()*6.28}));draw(0)}
+ function draw(t){if(!(n++%60))col=getComputedStyle(document.documentElement).getPropertyValue('--snow').trim()||'#fff';
+  cx.clearRect(0,0,W,H);cx.fillStyle=col;cx.globalAlpha=.85;
+  for(const f of fl){if(t){f.y+=f.v;f.x+=Math.sin(t/1200+f.p)*.35;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}}
+   cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}}
+ function loop(t){draw(t||1);raf=requestAnimationFrame(loop)}
+ function apply(){cancelAnimationFrame(raf);if(still)draw(0);else if(!document.hidden)raf=requestAnimationFrame(loop)}
+ addEventListener('resize',()=>{size();apply()});document.addEventListener('visibilitychange',apply);
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{n=0;if(still)draw(0)});
+ size();apply()})();
 </script>
 </body>
 </html>
